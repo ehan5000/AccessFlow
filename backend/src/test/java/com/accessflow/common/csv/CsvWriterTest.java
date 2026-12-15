@@ -22,6 +22,10 @@ class CsvWriterTest {
         assertThat(CsvWriter.escape("a,b")).isEqualTo("\"a,b\"");
         assertThat(CsvWriter.escape("say \"hi\"")).isEqualTo("\"say \"\"hi\"\"\"");
         assertThat(CsvWriter.escape("line1\nline2")).isEqualTo("\"line1\nline2\"");
+        // the special character can be the very first one
+        assertThat(CsvWriter.escape(",leading")).isEqualTo("\",leading\"");
+        assertThat(CsvWriter.escape("\"quoted\" start")).isEqualTo("\"\"\"quoted\"\" start\"");
+        assertThat(CsvWriter.escape("\nstarts with newline")).isEqualTo("\"\nstarts with newline\"");
         assertThat(CsvWriter.escape(null)).isEmpty();
         assertThat(CsvWriter.escape(42)).isEqualTo("42");
     }

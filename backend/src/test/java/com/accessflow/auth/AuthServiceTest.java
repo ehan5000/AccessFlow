@@ -2,6 +2,7 @@ package com.accessflow.auth;
 
 import com.accessflow.audit.AuditAction;
 import com.accessflow.audit.AuditEntry;
+import com.accessflow.audit.AuditOutcome;
 import com.accessflow.audit.AuditService;
 import com.accessflow.auth.AuthDtos.LoginRequest;
 import com.accessflow.common.error.ApiException;
@@ -115,6 +116,7 @@ class AuthServiceTest {
                 .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.ACCOUNT_LOCKED))
                 .hasMessageContaining("15 minutes");
         verify(passwordEncoder, never()).matches(eq("correct"), eq(user.getPasswordHash()));
+        assertFailedLoginAudited();
     }
 
     @Test
@@ -125,6 +127,15 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.login(new LoginRequest(user.getEmail(), "correct"), null, null))
                 .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
         verify(refreshTokens, never()).issue(any(), any(), any());
+        assertFailedLoginAudited();
+    }
+
+    private void assertFailedLoginAudited() {
+        ArgumentCaptor<AuditEntry> entry = ArgumentCaptor.forClass(AuditEntry.class);
+        verify(audit).recordIndependently(entry.capture());
+        assertThat(entry.getValue().action()).isEqualTo(AuditAction.LOGIN_FAILED);
+        assertThat(entry.getValue().outcome()).isEqualTo(AuditOutcome.FAILURE);
+        assertThat(entry.getValue().actorId()).isEqualTo(user.getId());
     }
 
     @Test

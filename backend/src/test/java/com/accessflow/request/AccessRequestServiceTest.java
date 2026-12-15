@@ -272,6 +272,33 @@ class AccessRequestServiceTest {
     }
 
     @Test
+    void staleVersionBlocksRejectionAndCancellation() {
+        AccessRequest request = pendingRequest(employee, resource, PermissionLevel.READ);
+        when(requests.findByIdForUpdate(request.getId())).thenReturn(Optional.of(request));
+
+        assertThatThrownBy(() -> service.reject(request.getId(), new DecisionRequest("Not justified", 9L), principal(owner)))
+                .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.CONCURRENT_MODIFICATION));
+        assertThatThrownBy(() -> service.cancel(request.getId(), 9L, principal(employee)))
+                .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.CONCURRENT_MODIFICATION));
+        assertThat(request.getStatus()).isEqualTo(AccessRequestStatus.PENDING);
+    }
+
+    @Test
+    void allowedActionsReflectTheViewerAndTheResourceState() {
+        AccessRequest request = pendingRequest(employee, resource, PermissionLevel.READ);
+
+        var forOwner = AccessRequestDtos.AccessRequestResponse.from(request, principal(owner)).allowedActions();
+        var forRequester = AccessRequestDtos.AccessRequestResponse.from(request, principal(employee)).allowedActions();
+        assertThat(forOwner).isEqualTo(new AccessRequestDtos.AllowedActions(true, true, false));
+        assertThat(forRequester).isEqualTo(new AccessRequestDtos.AllowedActions(false, false, true));
+
+        resource.archive(NOW);
+        var afterArchive = AccessRequestDtos.AccessRequestResponse.from(request, principal(owner)).allowedActions();
+        assertThat(afterArchive.approve()).isFalse();
+        assertThat(afterArchive.reject()).isFalse();
+    }
+
+    @Test
     void onlyTheRequesterCanCancel() {
         AccessRequest request = pendingRequest(employee, resource, PermissionLevel.READ);
         when(requests.findByIdForUpdate(request.getId())).thenReturn(Optional.of(request));
