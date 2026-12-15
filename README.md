@@ -277,7 +277,7 @@ Then set the repository variables `AWS_DEPLOY_ROLE_ARN` (from the `github_deploy
 2. **Frontend:** Vitest with coverage, a production build, and `npm audit` on production dependencies.
 3. **End-to-end:** builds both Docker images, starts the Compose stack, runs Playwright against it, and checks the security headers.
 4. **Terraform:** `fmt -check` and `validate`.
-5. **Dependency review** on pull requests. Dependabot keeps Maven, npm, Actions and Docker base images current.
+5. **Dependabot** proposes grouped weekly minor and patch updates for Maven, npm, Actions and Docker base images.
 
 [`deploy.yml`](.github/workflows/deploy.yml) is run manually. It assumes the OIDC role, builds and pushes immutable SHA-tagged images, registers new task definition revisions, and waits for the ECS services to become stable.
 
