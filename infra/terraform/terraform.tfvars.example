@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+aws_region        = "us-east-1"
+environment       = "demo"
+github_repository = "ehan5000/AccessFlow"
+image_tag         = "<git sha of the images you pushed>"
+
+# Strongly recommended: an ACM certificate for your domain, so sessions use Secure cookies over HTTPS.
+# certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
+
+# alarm_email = "oncall@example.com"

@@ -1,0 +1,56 @@
+# Local stack: PostgreSQL, the Spring Boot API and the Angular app behind nginx.
+#   cp .env.example .env    # then set JWT_SECRET (see the file)
+#   docker compose up --build
+#   open http://localhost:8080   (demo accounts are listed in the README)
+name: accessflow
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: accessflow
+      POSTGRES_USER: accessflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accessflow -d accessflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: accessflow-backend:local
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/accessflow
+      DB_USERNAME: accessflow
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # Served over plain HTTP on localhost, so the refresh cookie cannot be Secure here.
+      REFRESH_COOKIE_SECURE: "false"
+      DEMO_SEED: ${DEMO_SEED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: accessflow-frontend:local
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  pgdata:
