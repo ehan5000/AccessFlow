@@ -1,0 +1,15 @@
+# Deployed environments (ECS). Every secret arrives as an environment variable injected by the
+# task definition from AWS Secrets Manager; startup fails fast if JWT_SECRET is missing.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:15}
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+
+logging:
+  structured:
+    format:
+      console: ecs     # one JSON object per line, ready for CloudWatch Logs Insights
