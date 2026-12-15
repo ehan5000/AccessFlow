@@ -86,6 +86,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/v1/audit-events/**", "/api/v1/users/**").hasRole(Role.ADMIN.name())
+                        // Privileged writes are also checked here, before request-body validation runs,
+                        // so unauthorized callers get 403 and never see validation feedback.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/resources", "/api/v1/resources/*/archive").hasRole(Role.ADMIN.name())
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/resources/*").hasRole(Role.ADMIN.name())
+                        .requestMatchers(HttpMethod.POST, "/api/v1/access-requests/*/approve",
+                                "/api/v1/access-requests/*/reject", "/api/v1/grants/*/revoke").hasRole(Role.APPROVER.name())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/utilization").hasRole(Role.APPROVER.name())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2

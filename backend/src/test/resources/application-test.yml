@@ -1,0 +1,20 @@
+accessflow:
+  security:
+    jwt:
+      # Test-only key (random bytes, used nowhere else). Real deployments inject JWT_SECRET from Secrets Manager.
+      secret: dGVzdC1vbmx5LXNpZ25pbmcta2V5LWZvci1hY2Nlc3NmbG93LWl0cw==
+  grants:
+    expiration-job:
+      enabled: false      # tests invoke the expiry logic directly and deterministically
+  demo:
+    seed: false
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+
+logging:
+  level:
+    root: warn
+    com.accessflow: warn
