@@ -3,6 +3,7 @@ package com.accessflow.demo;
 import com.accessflow.audit.AuditAction;
 import com.accessflow.audit.AuditEntry;
 import com.accessflow.audit.AuditService;
+import com.accessflow.common.text.Timestamps;
 import com.accessflow.grant.AccessGrant;
 import com.accessflow.grant.AccessGrantRepository;
 import com.accessflow.grant.GrantStatus;
@@ -403,7 +404,7 @@ class DemoDataSeeder implements ApplicationRunner {
         audit.record(AuditEntry.of(AuditAction.GRANT_CREATED).occurredAt(at)
                 .actor(approver.getId(), approver.getEmail()).entity("Grant", grant.getId()).resource(resource.getId())
                 .summary(approver.getEmail() + " granted " + user.getEmail() + " " + level + " access to " + resource.getName()
-                        + (expiresAt == null ? "" : " until " + expiresAt))
+                        + (expiresAt == null ? "" : " until " + Timestamps.readable(expiresAt)))
                 .after(grant.snapshot()));
     }
 
