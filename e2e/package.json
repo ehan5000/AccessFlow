@@ -1,0 +1,19 @@
+{
+  "name": "accessflow-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end tests for AccessFlow (Playwright).",
+  "scripts": {
+    "test": "playwright test",
+    "screenshots": "playwright test --project=screenshots",
+    "report": "playwright show-report"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.5",
+    "typescript": "~6.0"
+  }
+}
