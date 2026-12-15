@@ -1,0 +1,146 @@
+<div class="page">
+  <af-page-header
+    [heading]="mine() ? 'My access' : 'Access grants'"
+    [subheading]="mine() ? 'Everything you can currently access, and what has ended.' : 'Permissions granted on the resources you manage.'"
+  >
+    <button mat-stroked-button (click)="exportCsv()"><mat-icon svgIcon="download" /> Export CSV</button>
+  </af-page-header>
+
+  <div class="card">
+    <div class="toolbar">
+      <mat-form-field class="search-field">
+        <mat-icon matPrefix svgIcon="search" />
+        <mat-label>{{ mine() ? 'Search resources' : 'Search people or resources' }}</mat-label>
+        <input matInput [formControl]="search" />
+      </mat-form-field>
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        [value]="status()"
+        (change)="setStatus($event.value)"
+        aria-label="Filter by status"
+      >
+        <mat-button-toggle [value]="null">All</mat-button-toggle>
+        @for (s of statuses; track s) {
+          <mat-button-toggle [value]="s">{{ s | label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <mat-form-field>
+        <mat-label>Expiring</mat-label>
+        <mat-select [value]="expiringWithin()" (selectionChange)="setExpiring($event.value)">
+          <mat-option [value]="null">Any time</mat-option>
+          <mat-option [value]="7">Within 7 days</mat-option>
+          <mat-option [value]="30">Within 30 days</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="loading-bar">
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading grants" />
+      }
+    </div>
+
+    @if (error(); as message) {
+      <div class="card-body">
+        <div class="callout danger" role="alert"><mat-icon svgIcon="error" />{{ message }}</div>
+      </div>
+    }
+
+    <div class="table-scroll">
+      <table mat-table [dataSource]="rows()" matSort (matSortChange)="sortChange($event)">
+        <caption class="sr-only">{{ mine() ? 'Your access grants' : 'Managed access grants' }}</caption>
+
+        <ng-container matColumnDef="user">
+          <th mat-header-cell *matHeaderCellDef>Person</th>
+          <td mat-cell *matCellDef="let g">
+            <div class="row">
+              <af-avatar [name]="g.user.fullName" />
+              <div class="stack">
+                <span class="primary-text truncate">{{ g.user.fullName }}</span>
+                <span class="subtle truncate">{{ g.user.department }}</span>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="resource">
+          <th mat-header-cell *matHeaderCellDef>Resource</th>
+          <td mat-cell *matCellDef="let g">
+            <div class="stack">
+              <span class="row">
+                <span class="primary-text truncate">{{ g.resource.name }}</span>
+                <af-sensitivity [value]="g.resource.sensitivity" />
+              </span>
+              <span class="subtle">{{ g.resource.type | label }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="level">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="permissionLevel">Level</th>
+          <td mat-cell *matCellDef="let g"><af-level [value]="g.permissionLevel" /></td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="status">Status</th>
+          <td mat-cell *matCellDef="let g">
+            <span [matTooltip]="g.endReason ?? ''"><af-status [status]="g.status" /></span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="granted">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="grantedAt">Granted</th>
+          <td mat-cell *matCellDef="let g">
+            <span [title]="g.grantedAt | date: 'medium'">{{ g.grantedAt | date: 'mediumDate' }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="expires">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="expiresAt">Expires</th>
+          <td mat-cell *matCellDef="let g">
+            @if (g.status !== 'ACTIVE') {
+              <span class="subtle">Ended {{ g.endedAt | relativeTime }}</span>
+            } @else if (g.expiresAt) {
+              <span class="pill no-dot" [class.warning]="g.expiringSoon" [class.neutral]="!g.expiringSoon" [title]="g.expiresAt | date: 'medium'">
+                {{ g.expiresAt | relativeTime }}
+              </span>
+            } @else {
+              <span class="subtle">No end date</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="grantedBy">
+          <th mat-header-cell *matHeaderCellDef>Approved by</th>
+          <td mat-cell *matCellDef="let g">{{ g.grantedBy.fullName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="sr-only">Actions</span></th>
+          <td mat-cell *matCellDef="let g" class="actions-cell">
+            @if (g.status === 'ACTIVE') {
+              <button mat-stroked-button (click)="revoke(g)" [attr.aria-label]="'Revoke access for ' + g.user.fullName">
+                Revoke
+              </button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+        <tr mat-row *matRowDef="let g; columns: columns()" data-testid="grant-row"></tr>
+      </table>
+    </div>
+
+    @if (!loading() && rows().length === 0 && !error()) {
+      <af-empty-state icon="key" heading="No grants found" message="Nothing matches the current filters." />
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 25, 50, 100]"
+      (page)="page($event)"
+      aria-label="Grant pages"
+    />
+  </div>
+</div>

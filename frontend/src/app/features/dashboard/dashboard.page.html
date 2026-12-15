@@ -1,0 +1,170 @@
+<div class="page">
+  <af-page-header [heading]="'Welcome back, ' + firstName()" [subheading]="scopeText()">
+    <a mat-stroked-button routerLink="/catalog"><mat-icon svgIcon="add" /> Request access</a>
+    @if (isReviewer()) {
+      <a mat-flat-button routerLink="/approvals"><mat-icon svgIcon="fact_check" /> Review queue</a>
+    }
+  </af-page-header>
+
+  @if (error(); as message) {
+    <div class="callout danger" role="alert">
+      <mat-icon svgIcon="error" />
+      <span>{{ message }}</span>
+      <button mat-button (click)="load()">Retry</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading dashboard" />
+  }
+
+  @if (summary(); as s) {
+    <section class="kpis" aria-label="Key metrics">
+      <af-kpi
+        label="Active permissions"
+        [value]="s.activeGrants | number"
+        icon="verified_user"
+        tone="primary"
+        [hint]="s.scope === 'PERSONAL' ? 'Resources you can access' : 'Across ' + s.resources + ' resources'"
+      />
+      <af-kpi
+        label="Pending requests"
+        [value]="s.pendingRequests | number"
+        icon="pending_actions"
+        tone="warning"
+        [hint]="s.scope === 'PERSONAL' ? 'Awaiting a decision' : 'Waiting for review'"
+      />
+      <af-kpi
+        label="Expiring in 7 days"
+        [value]="s.expiringSoon | number"
+        icon="schedule"
+        tone="danger"
+        hint="Time-bound grants ending soon"
+      />
+      <af-kpi
+        label="Approval rate (30 days)"
+        [value]="s.approvalRate === null ? '—' : s.approvalRate + '%'"
+        icon="trending_up"
+        tone="success"
+        [hint]="
+          s.medianDecisionHours === null
+            ? s.approvedLast30Days + ' approved · ' + s.rejectedLast30Days + ' rejected'
+            : 'Median decision in ' + (s.medianDecisionHours | number: '1.0-1') + ' h'
+        "
+      />
+    </section>
+  }
+
+  <section class="grid">
+    <div class="card span-2">
+      <div class="card-header">
+        <div>
+          <h2>Request trends</h2>
+          <span class="card-subtitle">Submissions and decisions per day</span>
+        </div>
+        <mat-button-toggle-group
+          hideSingleSelectionIndicator
+          [value]="trendDays()"
+          (change)="changeTrendWindow($event.value)"
+          aria-label="Trend window"
+        >
+          <mat-button-toggle [value]="7">7d</mat-button-toggle>
+          <mat-button-toggle [value]="30">30d</mat-button-toggle>
+          <mat-button-toggle [value]="90">90d</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+      <div class="card-body">
+        @if (trendChart(); as config) {
+          <af-chart [config]="config" label="Access requests submitted, approved and rejected per day" [height]="280" />
+        }
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>Expiring soon</h2>
+          <span class="card-subtitle">Access ending in the next 7 days</span>
+        </div>
+        <a mat-button [routerLink]="isReviewer() ? '/grants' : '/access'">View all</a>
+      </div>
+      <div class="card-body list">
+        @for (grant of expiring(); track grant.id) {
+          <div class="list-row">
+            <div class="stack">
+              <span class="primary-text truncate">{{ grant.resource.name }}</span>
+              <span class="subtle truncate">
+                @if (isReviewer()) {
+                  {{ grant.user.fullName }} ·
+                }
+                {{ grant.permissionLevel | label }}
+              </span>
+            </div>
+            <span class="pill warning no-dot" [title]="grant.expiresAt | date: 'medium'">
+              {{ grant.expiresAt | relativeTime }}
+            </span>
+          </div>
+        } @empty {
+          <af-empty-state icon="task_alt" heading="Nothing expiring" message="No grants end in the next week." />
+        }
+      </div>
+    </div>
+
+    @if (isReviewer()) {
+      <div class="card span-2">
+        <div class="card-header">
+          <div>
+            <h2>Resource utilization</h2>
+            <span class="card-subtitle">Most-used resources by active grants</span>
+          </div>
+        </div>
+        <div class="card-body">
+          @if (utilizationChart(); as config) {
+            <af-chart [config]="config" label="Active grants and pending requests per resource" [height]="300" />
+          } @else if (!loading()) {
+            <af-empty-state icon="inventory_2" heading="No usage yet" message="Grants on your resources will show here." />
+          }
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Access by resource type</h2>
+            <span class="card-subtitle">Share of active grants</span>
+          </div>
+        </div>
+        <div class="card-body">
+          @if (typeChart(); as config) {
+            <af-chart [config]="config" label="Active grants by resource type" [height]="240" />
+          }
+        </div>
+      </div>
+    }
+
+    <div class="card" [class.span-3]="isReviewer()" [class.span-2]="!isReviewer()">
+      <div class="card-header">
+        <div>
+          <h2>Recent security activity</h2>
+          <span class="card-subtitle">From the audit log</span>
+        </div>
+      </div>
+      <div class="card-body list">
+        @for (item of activity(); track item.id) {
+          <div class="activity">
+            <span class="dot" [class]="activityTone(item)"></span>
+            <div class="stack grow">
+              <span class="truncate">{{ item.summary }}</span>
+              <span class="subtle">{{ item.action | label }} · {{ item.actorEmail }}</span>
+            </div>
+            <span class="subtle nowrap" [title]="item.occurredAt | date: 'medium'">{{ item.occurredAt | relativeTime }}</span>
+          </div>
+        } @empty {
+          @if (!loading()) {
+            <af-empty-state icon="history" heading="No recent activity" />
+          }
+        }
+      </div>
+    </div>
+  </section>
+</div>
