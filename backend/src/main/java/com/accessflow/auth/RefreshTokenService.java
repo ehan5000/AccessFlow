@@ -66,7 +66,10 @@ public class RefreshTokenService {
         }
         RefreshToken token = found.get();
         if (token.getRevokedAt() != null) {
-            if (REASON_ROTATED.equals(token.getRevokedReason()) || REASON_REUSE.equals(token.getRevokedReason())) {
+            // Only a token that was already exchanged proves a copy exists. Tokens revoked by an
+            // earlier detection (or logout) are merely invalid: re-reporting them would turn one
+            // compromise into a stream of incidents every time the legitimate client retries.
+            if (REASON_ROTATED.equals(token.getRevokedReason())) {
                 repository.revokeFamily(token.getFamilyId(), now, REASON_REUSE);
                 return new Rotation(Rotation.Status.REUSE_DETECTED, token.getUserId(), null);
             }

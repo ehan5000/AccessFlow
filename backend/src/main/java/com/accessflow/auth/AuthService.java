@@ -140,8 +140,10 @@ public class AuthService {
                 .actor(userId, email).entity("User", userId).summary(summary));
     }
 
-    private static long minutesUntil(Instant now, Instant until) {
-        return Math.max(1, Duration.between(now, until).toMinutes() + 1);
+    /** Whole minutes remaining, rounded up, so "14m 10s" reads as 15 and exactly 15m stays 15. */
+    static long minutesUntil(Instant now, Instant until) {
+        long seconds = Math.max(0, Duration.between(now, until).toSeconds());
+        return Math.max(1, (seconds + 59) / 60);
     }
 
     /** Result of a successful authentication: the response body plus the refresh token for the cookie. */
