@@ -10,6 +10,7 @@ import com.accessflow.common.csv.CsvWriter;
 import com.accessflow.common.domain.Versions;
 import com.accessflow.common.error.ApiException;
 import com.accessflow.common.error.ErrorCode;
+import com.accessflow.common.text.Timestamps;
 import com.accessflow.grant.GrantDtos.GrantQuery;
 import com.accessflow.grant.GrantDtos.GrantResponse;
 import com.accessflow.resource.ProtectedResource;
@@ -110,7 +111,7 @@ public class GrantService {
         audit.record(AuditEntry.of(AuditAction.GRANT_CREATED)
                 .actor(approver.getId(), approver.getEmail()).entity("Grant", grant.getId()).resource(resource.getId())
                 .summary(approver.getEmail() + " granted " + user.getEmail() + " " + level + " access to " + resource.getName()
-                        + (expiresAt == null ? "" : " until " + expiresAt))
+                        + (expiresAt == null ? "" : " until " + Timestamps.readable(expiresAt)))
                 .after(grant.snapshot()));
         return grant;
     }

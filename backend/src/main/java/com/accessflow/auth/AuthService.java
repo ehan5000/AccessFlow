@@ -6,9 +6,12 @@ import com.accessflow.audit.AuditService;
 import com.accessflow.auth.AuthDtos.LoginRequest;
 import com.accessflow.common.error.ApiException;
 import com.accessflow.common.error.ErrorCode;
+import com.accessflow.common.text.Timestamps;
 import com.accessflow.user.User;
 import com.accessflow.user.UserRepository;
 import com.accessflow.user.UserResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +31,7 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final String GENERIC_FAILURE = "Invalid email or password.";
 
     private final UserRepository users;
@@ -70,7 +74,7 @@ public class AuthService {
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, GENERIC_FAILURE);
         }
         if (user.isLocked(now)) {
-            recordFailure(user.getId(), email, "Login rejected: account locked until " + user.getLockedUntil());
+            recordFailure(user.getId(), email, "Login rejected: account locked until " + Timestamps.readable(user.getLockedUntil()));
             throw new ApiException(ErrorCode.ACCOUNT_LOCKED, "This account is temporarily locked after repeated failed "
                     + "sign-in attempts. Try again in " + minutesUntil(now, user.getLockedUntil()) + " minutes.");
         }
@@ -97,6 +101,8 @@ public class AuthService {
         RefreshTokenService.Rotation rotation = refreshTokens.rotate(rawRefreshToken, ip, userAgent);
         switch (rotation.status()) {
             case REUSE_DETECTED -> {
+                // Operations alert on this exact phrase (CloudWatch metric filter in infra/terraform).
+                log.warn("Refresh token reuse detected for user {}; revoked the token family", rotation.userId());
                 audit.recordIndependently(AuditEntry.of(AuditAction.REFRESH_TOKEN_REUSE_DETECTED).failure()
                         .actor(rotation.userId(), null).entity("User", rotation.userId())
                         .summary("A previously used refresh token was presented; all sessions in its family were revoked"));
