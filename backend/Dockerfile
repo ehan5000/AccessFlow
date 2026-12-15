@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build -------------------------------------------------------------------------------
-FROM eclipse-temurin:21-jdk-noble AS build
+FROM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /workspace
 
 # Dependencies first, so source edits reuse the cached layer.
@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/accessflow.jar extract --layers --launcher --destination extracted
 
 # ---- Runtime -----------------------------------------------------------------------------
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:25-jre-noble
 WORKDIR /app
 
 RUN groupadd --system --gid 10001 accessflow \
