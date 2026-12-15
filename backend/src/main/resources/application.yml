@@ -1,0 +1,94 @@
+spring:
+  application:
+    name: accessflow
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/accessflow}
+    username: ${DB_USERNAME:accessflow}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false            # no lazy loading during view rendering; services map to DTOs inside transactions
+    hibernate:
+      ddl-auto: validate           # Flyway owns the schema; Hibernate only verifies the mappings match it
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  threads:
+    virtual:
+      enabled: true                # Java 21 virtual threads for request handling
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: native # trust X-Forwarded-* from the load balancer (client IP for audit, HTTPS scheme)
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: AccessFlow
+    version: '@project.version@'
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  default-produces-media-type: application/json
+
+accessflow:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      issuer: accessflow
+      audience: accessflow-api
+      access-token-ttl: ${ACCESS_TOKEN_TTL:15m}
+      refresh-token-ttl: ${REFRESH_TOKEN_TTL:7d}
+      allow-ephemeral-secret: false
+    login:
+      max-failed-attempts: 5
+      lock-duration: 15m
+    refresh-cookie:
+      name: af_refresh
+      secure: ${REFRESH_COOKIE_SECURE:true}
+      path: /api/v1/auth
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  grants:
+    expiration-job:
+      enabled: true
+      interval: ${GRANT_EXPIRATION_INTERVAL:PT1M}
+  demo:
+    seed: ${DEMO_SEED:false}
+    password: ${DEMO_PASSWORD:AccessFlow#2026}
+
+logging:
+  pattern:
+    correlation: '[%X{requestId:-}] '
+  level:
+    org.hibernate.SQL: warn

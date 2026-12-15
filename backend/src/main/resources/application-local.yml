@@ -1,0 +1,14 @@
+# Local development: `./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
+# Uses a throwaway signing key and plain-HTTP cookies. Never enable this profile in a deployed environment.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:accessflow}
+
+accessflow:
+  security:
+    jwt:
+      allow-ephemeral-secret: true
+    refresh-cookie:
+      secure: false
+  demo:
+    seed: ${DEMO_SEED:true}
