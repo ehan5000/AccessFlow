@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -126,6 +127,26 @@ class GrantServiceTest {
 
         assertThat(lapsed.getStatus()).isEqualTo(GrantStatus.EXPIRED);
         assertThat(lapsed.getEndedBy()).isNull();
+        assertThat(lapsed.getEndReason()).isEqualTo("Time limit reached");
+    }
+
+    @Test
+    void effectiveGrantReturnsAGrantThatHasNotExpired() {
+        AccessGrant current = activeGrant(employee, resource, PermissionLevel.WRITE, NOW.plusSeconds(1));
+        when(grants.findActive(employee.getId(), resource.getId())).thenReturn(Optional.of(current));
+
+        assertThat(service.effectiveGrant(employee.getId(), resource.getId())).contains(current);
+    }
+
+    @Test
+    void revokeWithAStaleVersionChangesNothing() {
+        AccessGrant grant = activeGrant(employee, resource, PermissionLevel.READ, null);
+        when(grants.findById(grant.getId())).thenReturn(Optional.of(grant));
+
+        assertThatThrownBy(() -> service.revoke(grant.getId(), new GrantDtos.RevokeRequest("No longer needed", 7L), principal(owner)))
+                .extracting(e -> ((ApiException) e).code()).isEqualTo(ErrorCode.CONCURRENT_MODIFICATION);
+        assertThat(grant.getStatus()).isEqualTo(GrantStatus.ACTIVE);
+        verifyNoInteractions(audit);
     }
 
     @Test
