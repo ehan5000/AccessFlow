@@ -6,5 +6,3 @@ image_tag         = "<git sha of the images you pushed>"
 
 # Strongly recommended: an ACM certificate for your domain, so sessions use Secure cookies over HTTPS.
 # certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
-
-# alarm_email = "oncall@example.com"

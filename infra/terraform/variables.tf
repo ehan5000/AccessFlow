@@ -39,16 +39,10 @@ variable "backend_memory" {
   default     = 1024
 }
 
-variable "backend_min_count" {
-  description = "Minimum number of API tasks."
+variable "backend_count" {
+  description = "Number of API tasks."
   type        = number
   default     = 1
-}
-
-variable "backend_max_count" {
-  description = "Maximum number of API tasks for CPU-based autoscaling."
-  type        = number
-  default     = 3
 }
 
 variable "db_instance_class" {
@@ -85,12 +79,6 @@ variable "log_retention_days" {
   description = "CloudWatch Logs retention."
   type        = number
   default     = 30
-}
-
-variable "alarm_email" {
-  description = "Optional email address subscribed to CloudWatch alarm notifications."
-  type        = string
-  default     = null
 }
 
 variable "github_repository" {

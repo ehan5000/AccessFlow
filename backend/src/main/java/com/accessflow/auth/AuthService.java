@@ -101,7 +101,6 @@ public class AuthService {
         RefreshTokenService.Rotation rotation = refreshTokens.rotate(rawRefreshToken, ip, userAgent);
         switch (rotation.status()) {
             case REUSE_DETECTED -> {
-                // Operations alert on this exact phrase (CloudWatch metric filter in infra/terraform).
                 log.warn("Refresh token reuse detected for user {}; revoked the token family", rotation.userId());
                 audit.recordIndependently(AuditEntry.of(AuditAction.REFRESH_TOKEN_REUSE_DETECTED).failure()
                         .actor(rotation.userId(), null).entity("User", rotation.userId())

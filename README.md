@@ -131,7 +131,7 @@ The schema lives in [V1__initial_schema.sql](backend/src/main/resources/db/migra
 
 ## Security
 
-- **Tokens.** The access token is held only in memory in the SPA. The refresh token is opaque, stored server-side as a SHA-256 hash, rotated on every use, and sent in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`. Presenting an already-rotated token revokes the whole token family and writes an audit event and a WARN log, which a CloudWatch alarm watches.
+- **Tokens.** The access token is held only in memory in the SPA. The refresh token is opaque, stored server-side as a SHA-256 hash, rotated on every use, and sent in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`. Presenting an already-rotated token revokes the whole token family and writes an audit event and a WARN log.
 - **Authorization.** The backend enforces every rule. The UI hides pages as a convenience only, and the e2e suite checks that the API still returns 403 when the UI is bypassed.
 - **Errors.** Responses are RFC 9457 `application/problem+json` with a stable `code` (for example `SELF_APPROVAL_FORBIDDEN`, `CONCURRENT_MODIFICATION`). Stack traces and SQL are never returned, and login failures don't reveal which part was wrong.
 - **Headers.** The API sends a strict CSP, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and HSTS behind HTTPS. nginx sends a CSP for the SPA (`script-src 'self'`, no inline scripts).
@@ -210,7 +210,7 @@ curl -s "localhost:8080/api/v1/access-requests?scope=REVIEW&status=PENDING" -H "
 
 **Do the tests catch real bugs?**
 
-- Mutation testing (PIT, `./mvnw -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage`) reported 90% test strength for the unit suite. Surviving mutants led to the targeted tests added in commit `b4ccb6a`.
+- A one-off mutation-testing pass (PIT) during development found weak assertions, which led to the targeted tests in commit `b4ccb6a`.
 - Frontend: disabling single-flight refresh, flattening the role hierarchy, or removing form validation each made the matching unit test fail.
 - End-to-end: disabling the route guard made the authorization e2e test fail.
 - The integration suite found a real bug: a replayed token that had already been revoked was logged as a second reuse incident. That is fixed and covered by a test.
@@ -240,18 +240,18 @@ cd e2e && npm ci && npx playwright test --project=e2e   # needs the stack runnin
 ```mermaid
 flowchart LR
   U[Users] --> ALB[Application Load Balancer<br/>HTTPS · path routing]
-  ALB -- "/api/*, /swagger-ui*" --> API[ECS Fargate: API<br/>autoscaling 1–3, circuit-breaker rollback]
+  ALB -- "/api/*, /swagger-ui*" --> API[ECS Fargate: API<br/>circuit-breaker rollback]
   ALB -- "/*" --> WEB[ECS Fargate: web nginx]
   API --> RDS[(RDS PostgreSQL 17<br/>encrypted · private subnets)]
   SM[Secrets Manager<br/>JWT key · RDS-managed credentials] -.-> API
-  API & WEB -.-> CW[CloudWatch Logs + alarms → SNS]
+  API & WEB -.-> CW[CloudWatch Logs]
   ECR[ECR images<br/>scan on push · immutable tags] -.-> API & WEB
   GH[GitHub Actions] -- OIDC role --> ECR & API & WEB
 ```
 
 - **Network.** The VPC has public subnets for the ALB and NAT gateway only. Tasks and the database sit in private subnets, and security groups allow only ALB → tasks → database.
 - **Database.** RDS generates and stores the database master password in Secrets Manager (`manage_master_user_password`), so it never appears in Terraform state or variables. The tasks receive it through ECS secrets.
-- **Alarms.** CloudWatch alarms cover API 5xx errors, unhealthy targets, p95 latency, database CPU and storage, and refresh-token reuse.
+- **Logs.** Both services write to CloudWatch Logs; the API logs structured JSON.
 - **Deploy access.** GitHub deploys through an OIDC role limited to `main` of this repository, so there are no long-lived AWS keys.
 
 > **Status:** this configuration is checked with `terraform fmt` and `terraform validate` in CI. It has **not been applied**: no AWS environment was provisioned for this project, because doing so creates billable resources (NAT gateway, RDS, ALB, Fargate).
@@ -277,7 +277,6 @@ Then set the repository variables `AWS_DEPLOY_ROLE_ARN` (from the `github_deploy
 2. **Frontend:** Vitest with coverage, a production build, and `npm audit` on production dependencies.
 3. **End-to-end:** builds both Docker images, starts the Compose stack, runs Playwright against it, and checks the security headers.
 4. **Terraform:** `fmt -check` and `validate`.
-5. **Dependabot** proposes grouped weekly minor and patch updates for Maven, npm, Actions and Docker base images.
 
 [`deploy.yml`](.github/workflows/deploy.yml) is run manually. It assumes the OIDC role, builds and pushes immutable SHA-tagged images, registers new task definition revisions, and waits for the ECS services to become stable.
 
@@ -301,7 +300,7 @@ backend/    Spring Boot API (Maven) — src/main/java/com/accessflow/<module>
 frontend/   Angular SPA — src/app/{core,shared,layout,features}
 e2e/        Playwright tests and screenshot capture
 infra/      Terraform for AWS
-.github/    CI, deploy and Dependabot configuration
+.github/    CI and deploy workflows
 ```
 
 ## License
