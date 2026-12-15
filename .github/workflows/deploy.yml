@@ -1,0 +1,58 @@
+name: Deploy to AWS
+
+# Manual only. Requires the infrastructure from infra/terraform and the repository variables
+# AWS_DEPLOY_ROLE_ARN (Terraform output github_deploy_role_arn), AWS_REGION and ENVIRONMENT.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # GitHub OIDC -> short-lived AWS credentials, no stored keys
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      NAME: accessflow-${{ vars.ENVIRONMENT || 'demo' }}
+      TAG: ${{ github.sha }}
+    strategy:
+      max-parallel: 1
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push image
+        id: image
+        run: |
+          IMAGE="${{ steps.ecr.outputs.registry }}/accessflow-${{ matrix.service }}:${TAG}"
+          docker build -t "$IMAGE" ${{ matrix.service }}
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+      - name: Current task definition
+        run: |
+          aws ecs describe-task-definition --task-definition "${NAME}-${{ matrix.service }}" \
+            --query taskDefinition > task-definition.json
+      - id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ matrix.service }}
+          image: ${{ steps.image.outputs.image }}
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.NAME }}
+          service: ${{ matrix.service }}
+          wait-for-service-stability: true
