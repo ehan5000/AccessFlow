@@ -1,0 +1,180 @@
+<div class="page">
+  @if (review()) {
+    <af-page-header heading="Approvals" subheading="Requests for resources you are responsible for.">
+      <button mat-stroked-button (click)="exportCsv()"><mat-icon svgIcon="download" /> Export CSV</button>
+    </af-page-header>
+  } @else {
+    <af-page-header heading="My requests" subheading="Track the access you have asked for.">
+      <button mat-stroked-button (click)="exportCsv()"><mat-icon svgIcon="download" /> Export CSV</button>
+      <a mat-flat-button routerLink="/catalog"><mat-icon svgIcon="add" /> New request</a>
+    </af-page-header>
+  }
+
+  <div class="card">
+    <div class="toolbar">
+      <mat-form-field class="search-field">
+        <mat-icon matPrefix svgIcon="search" />
+        <mat-label>{{ review() ? 'Search requester, resource or justification' : 'Search resource or justification' }}</mat-label>
+        <input matInput [formControl]="search" />
+      </mat-form-field>
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        [value]="status()"
+        (change)="setStatus($event.value)"
+        aria-label="Filter by status"
+      >
+        <mat-button-toggle [value]="null">All</mat-button-toggle>
+        @for (s of statuses; track s) {
+          <mat-button-toggle [value]="s">{{ s | label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+    <div class="loading-bar">
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading requests" />
+      }
+    </div>
+
+    @if (error(); as message) {
+      <div class="card-body">
+        <div class="callout danger" role="alert"><mat-icon svgIcon="error" />{{ message }}</div>
+      </div>
+    }
+
+    <div class="table-scroll">
+      <table mat-table [dataSource]="rows()" matSort (matSortChange)="sortChange($event)">
+        <caption class="sr-only">{{ review() ? 'Access requests to review' : 'Your access requests' }}</caption>
+
+        <ng-container matColumnDef="requester">
+          <th mat-header-cell *matHeaderCellDef>Requester</th>
+          <td mat-cell *matCellDef="let r">
+            <div class="row">
+              <af-avatar [name]="r.requester.fullName" />
+              <div class="stack">
+                <span class="primary-text truncate">{{ r.requester.fullName }}</span>
+                <span class="subtle truncate">{{ r.requester.department }}</span>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="resource">
+          <th mat-header-cell *matHeaderCellDef>Resource</th>
+          <td mat-cell *matCellDef="let r">
+            <div class="stack">
+              <span class="row">
+                <span class="primary-text truncate">{{ r.resource.name }}</span>
+                <af-sensitivity [value]="r.resource.sensitivity" />
+              </span>
+              <span class="subtle">{{ r.resource.type | label }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="level">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="permissionLevel">Level</th>
+          <td mat-cell *matCellDef="let r">
+            <div class="stack level-cell">
+              <af-level [value]="r.permissionLevel" />
+              <span class="subtle">{{ r.durationDays | duration }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="justification">
+          <th mat-header-cell *matHeaderCellDef>Justification</th>
+          <td mat-cell *matCellDef="let r" class="justification">
+            <span class="truncate" [matTooltip]="r.justification">{{ r.justification }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="status">Status</th>
+          <td mat-cell *matCellDef="let r"><af-status [status]="r.status" /></td>
+        </ng-container>
+
+        <ng-container matColumnDef="submitted">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="createdAt">Submitted</th>
+          <td mat-cell *matCellDef="let r">
+            <span [title]="r.createdAt | date: 'medium'" [class.overdue]="waitingTooLong(r)">
+              {{ r.createdAt | relativeTime }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="decision">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="decidedAt">Decision</th>
+          <td mat-cell *matCellDef="let r">
+            @if (r.reviewer) {
+              <div class="stack">
+                <span class="truncate">{{ r.reviewer.fullName }}</span>
+                <span class="subtle truncate" [matTooltip]="r.reviewComment">{{ r.reviewComment || (r.decidedAt | relativeTime) }}</span>
+              </div>
+            } @else {
+              <span class="subtle">—</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="sr-only">Actions</span></th>
+          <td mat-cell *matCellDef="let r" class="actions-cell">
+            @if (r.allowedActions.approve) {
+              <button
+                mat-icon-button
+                class="approve"
+                matTooltip="Approve"
+                (click)="act('approve', r, $event)"
+                [attr.aria-label]="'Approve request from ' + r.requester.fullName"
+              >
+                <mat-icon svgIcon="check_circle" />
+              </button>
+            }
+            @if (r.allowedActions.reject) {
+              <button
+                mat-icon-button
+                class="reject"
+                matTooltip="Reject"
+                (click)="act('reject', r, $event)"
+                [attr.aria-label]="'Reject request from ' + r.requester.fullName"
+              >
+                <mat-icon svgIcon="block" />
+              </button>
+            }
+            @if (r.allowedActions.cancel) {
+              <button mat-button (click)="act('cancel', r, $event)">Cancel</button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+        <tr
+          mat-row
+          *matRowDef="let r; columns: columns()"
+          class="clickable"
+          tabindex="0"
+          (click)="open(r)"
+          (keydown.enter)="open(r)"
+          data-testid="request-row"
+        ></tr>
+      </table>
+    </div>
+
+    @if (!loading() && rows().length === 0 && !error()) {
+      @if (review() && status() === 'PENDING') {
+        <af-empty-state icon="task_alt" heading="You're all caught up" message="No requests are waiting for your review." />
+      } @else {
+        <af-empty-state icon="send" heading="No requests found" message="Nothing matches the current filters." />
+      }
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 25, 50, 100]"
+      (page)="page($event)"
+      aria-label="Request pages"
+    />
+  </div>
+</div>

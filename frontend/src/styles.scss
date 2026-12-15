@@ -1,0 +1,456 @@
+@use '@angular/material' as mat;
+@use 'theme-colors' as palette;
+
+// ---------------------------------------------------------------------------------------------
+// Design tokens. Material supplies component behaviour; the visual language (neutral canvas,
+// bordered surfaces, compact density, indigo accent) is AccessFlow's own.
+// ---------------------------------------------------------------------------------------------
+:root {
+  --af-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --af-bg: #f5f6fa;
+  --af-surface: #ffffff;
+  --af-surface-muted: #f8fafc;
+  --af-border: #e5e7eb;
+  --af-border-strong: #d1d5db;
+  --af-text: #0f172a;
+  --af-text-muted: #64748b;
+  --af-text-subtle: #94a3b8;
+  --af-primary: #4f46e5;
+  --af-primary-strong: #4338ca;
+  --af-primary-soft: #eef2ff;
+  --af-sidebar: #0b1220;
+  --af-sidebar-text: #a5b0c4;
+  --af-sidebar-active: rgba(99, 102, 241, 0.18);
+  --af-success: #047857;
+  --af-success-soft: #ecfdf5;
+  --af-warning: #b45309;
+  --af-warning-soft: #fffbeb;
+  --af-danger: #b91c1c;
+  --af-danger-soft: #fef2f2;
+  --af-info: #1d4ed8;
+  --af-info-soft: #eff6ff;
+  --af-neutral: #475569;
+  --af-neutral-soft: #f1f5f9;
+  --af-radius: 12px;
+  --af-radius-sm: 8px;
+  --af-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --af-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: palette.$primary-palette,
+        tertiary: palette.$tertiary-palette,
+      ),
+      typography: (
+        plain-family: var(--af-font),
+        brand-family: var(--af-font),
+      ),
+      density: -2,
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--af-radius-sm),
+      outlined-container-shape: var(--af-radius-sm),
+      text-container-shape: var(--af-radius-sm),
+      protected-container-shape: var(--af-radius-sm),
+      tonal-container-shape: var(--af-radius-sm),
+      filled-label-text-weight: 600,
+      outlined-label-text-weight: 600,
+      text-label-text-weight: 600,
+      tonal-label-text-weight: 600,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: 16px,
+      container-color: var(--af-surface),
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--af-radius-sm),
+      outlined-outline-color: var(--af-border-strong),
+    )
+  );
+  @include mat.table-overrides(
+    (
+      background-color: transparent,
+      header-headline-color: var(--af-text-muted),
+      header-headline-weight: 600,
+      header-headline-size: 12px,
+      row-item-outline-color: var(--af-border),
+    )
+  );
+  @include mat.paginator-overrides(
+    (
+      container-background-color: transparent,
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: 10px,
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: 10px,
+    )
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--af-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--af-text);
+  background: var(--af-bg);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  letter-spacing: -0.01em;
+  color: var(--af-text);
+}
+
+a {
+  color: var(--af-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--af-primary);
+  outline-offset: 2px;
+}
+
+.mat-icon {
+  flex-shrink: 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Page scaffolding shared by every feature page
+// ---------------------------------------------------------------------------------------------
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 32px 40px;
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+
+  @media (max-width: 720px) {
+    padding: 20px 16px 32px;
+  }
+}
+
+.card {
+  background: var(--af-surface);
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius);
+  box-shadow: var(--af-shadow);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px 0;
+
+  h2 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .card-subtitle {
+    color: var(--af-text-muted);
+    font-size: 13px;
+  }
+}
+
+.card-body {
+  padding: 16px 20px 20px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--af-border);
+
+  .mat-mdc-form-field {
+    min-width: 160px;
+  }
+
+  .search-field {
+    flex: 1 1 260px;
+    max-width: 380px;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table.mat-mdc-table {
+  width: 100%;
+
+  th.mat-mdc-header-cell {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--af-surface-muted);
+  }
+
+  td.mat-mdc-cell,
+  th.mat-mdc-header-cell {
+    padding: 0 12px;
+
+    &:first-of-type {
+      padding-left: 20px;
+    }
+
+    &:last-of-type {
+      padding-right: 20px;
+    }
+  }
+
+  tr.mat-mdc-row {
+    height: 60px;
+  }
+
+  tr.mat-mdc-row.clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--af-surface-muted);
+    }
+  }
+
+  .actions-cell {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.primary-text {
+  font-weight: 600;
+  color: var(--af-text);
+}
+
+.muted {
+  color: var(--af-text-muted);
+}
+
+.subtle {
+  color: var(--af-text-subtle);
+  font-size: 12px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Status pills (used by af-status-chip and inline badges)
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.no-dot::before {
+    display: none;
+  }
+
+  &.success {
+    color: var(--af-success);
+    background: var(--af-success-soft);
+  }
+
+  &.warning {
+    color: var(--af-warning);
+    background: var(--af-warning-soft);
+  }
+
+  &.danger {
+    color: var(--af-danger);
+    background: var(--af-danger-soft);
+  }
+
+  &.info {
+    color: var(--af-info);
+    background: var(--af-info-soft);
+  }
+
+  &.neutral {
+    color: var(--af-neutral);
+    background: var(--af-neutral-soft);
+  }
+
+  &.primary {
+    color: var(--af-primary-strong);
+    background: var(--af-primary-soft);
+  }
+}
+
+.callout {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--af-radius-sm);
+  font-size: 13px;
+
+  .mat-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &.warning {
+    background: var(--af-warning-soft);
+    color: #78350f;
+  }
+
+  &.danger {
+    background: var(--af-danger-soft);
+    color: #7f1d1d;
+  }
+
+  &.info {
+    background: var(--af-info-soft);
+    color: #1e3a8a;
+  }
+}
+
+// Dialog layout
+.mat-mdc-dialog-content.dialog-form,
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(520px, 86vw);
+  padding-top: 4px !important;
+}
+
+.dialog-title {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.loading-bar {
+  position: relative;
+  height: 0;
+
+  mat-progress-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+}
+
+.mat-mdc-snack-bar-container.af-snack-error {
+  --mat-snack-bar-container-color: #7f1d1d;
+}
+
+.mat-mdc-snack-bar-container.af-snack-success {
+  --mat-snack-bar-container-color: #064e3b;
+}
+
+td.justification {
+  max-width: 240px;
+
+  span {
+    display: block;
+  }
+}
+
+.overdue {
+  color: var(--af-warning);
+  font-weight: 600;
+}

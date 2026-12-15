@@ -1,0 +1,106 @@
+<div class="page">
+  <af-page-header heading="Resource catalog" subheading="Browse the systems you can request access to." />
+
+  <div class="card">
+    <div class="toolbar">
+      <mat-form-field class="search-field">
+        <mat-icon matPrefix svgIcon="search" />
+        <mat-label>Search resources</mat-label>
+        <input matInput [formControl]="search" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Type</mat-label>
+        <mat-select [value]="type()" (selectionChange)="setType($event.value)">
+          <mat-option [value]="null">All types</mat-option>
+          @for (t of types; track t) {
+            <mat-option [value]="t">{{ t | label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Sensitivity</mat-label>
+        <mat-select [value]="sensitivity()" (selectionChange)="setSensitivity($event.value)">
+          <mat-option [value]="null">Any sensitivity</mat-option>
+          @for (s of sensitivities; track s) {
+            <mat-option [value]="s">{{ s | label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="loading-bar">
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading resources" />
+      }
+    </div>
+
+    @if (error(); as message) {
+      <div class="card-body">
+        <div class="callout danger" role="alert"><mat-icon svgIcon="error" />{{ message }}</div>
+      </div>
+    }
+
+    <div class="grid">
+      @for (item of items(); track item.resource.id) {
+        <article class="resource" [attr.aria-label]="item.resource.name" data-testid="catalog-card">
+          <header>
+            <span class="type-icon"><mat-icon [svgIcon]="typeIcons[item.resource.type]" /></span>
+            <div class="stack">
+              <h3 class="truncate">{{ item.resource.name }}</h3>
+              <span class="subtle">{{ item.resource.type | label }}</span>
+            </div>
+            <af-sensitivity [value]="item.resource.sensitivity" />
+          </header>
+          <p class="description">{{ item.resource.description }}</p>
+          <dl>
+            <div>
+              <dt>Owner</dt>
+              <dd class="truncate">{{ item.resource.owner.fullName }}</dd>
+            </div>
+            <div>
+              <dt>Max duration</dt>
+              <dd>{{ item.resource.maxGrantDays ? item.resource.maxGrantDays + ' days' : 'No limit' }}</dd>
+            </div>
+          </dl>
+          <footer>
+            @if (item.myGrant; as grant) {
+              <span class="status success">
+                <mat-icon svgIcon="check_circle" />
+                <af-level [value]="grant.permissionLevel" />
+                @if (grant.expiresAt) {
+                  <span class="subtle">expires {{ grant.expiresAt | relativeTime }}</span>
+                }
+              </span>
+            } @else if (item.myPendingRequest; as pending) {
+              <a class="status warning" routerLink="/requests">
+                <mat-icon svgIcon="hourglass_top" />
+                {{ pending.permissionLevel | label }} request pending
+              </a>
+            } @else {
+              <span class="subtle">No access</span>
+            }
+            @if (canRequestMore(item)) {
+              <button mat-stroked-button (click)="requestAccess(item)">
+                {{ item.myGrant ? 'Upgrade' : 'Request access' }}
+              </button>
+            }
+          </footer>
+        </article>
+      } @empty {
+        @if (!loading()) {
+          <div class="empty">
+            <af-empty-state icon="search" heading="No resources match" message="Try a different search or clear the filters." />
+          </div>
+        }
+      }
+    </div>
+
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[12, 24, 48]"
+      (page)="page($event)"
+      aria-label="Catalog pages"
+    />
+  </div>
+</div>

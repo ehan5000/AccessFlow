@@ -1,0 +1,73 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    class="sidebar"
+    [mode]="compact() ? 'over' : 'side'"
+    [opened]="!compact() || menuOpen()"
+    (closedStart)="menuOpen.set(false)"
+    [fixedInViewport]="compact()"
+  >
+    <a class="brand" routerLink="/dashboard" (click)="navigated()">
+      <span class="logo"><mat-icon svgIcon="shield" /></span>
+      <span class="brand-name">AccessFlow</span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      @for (section of sections(); track section.title) {
+        <div class="section-title">{{ section.title }}</div>
+        @for (item of section.items; track item.link) {
+          <a
+            class="nav-link"
+            [routerLink]="item.link"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="navigated()"
+          >
+            <mat-icon [svgIcon]="item.icon" />
+            <span class="nav-label">{{ item.label }}</span>
+            @if (item.badge === 'pendingReviews' && pendingReviews() > 0) {
+              <span class="badge" [attr.aria-label]="pendingReviews() + ' pending'">{{ pendingReviews() }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+
+    @if (auth.user(); as user) {
+      <div class="account">
+        <af-avatar [name]="user.fullName" [size]="34" />
+        <div class="who">
+          <span class="name truncate">{{ user.fullName }}</span>
+          <span class="role">{{ user.role | label }}</span>
+        </div>
+        <button mat-icon-button [matMenuTriggerFor]="accountMenu" aria-label="Account menu" class="account-button">
+          <mat-icon svgIcon="more_vert" />
+        </button>
+        <mat-menu #accountMenu="matMenu" xPosition="before" yPosition="above">
+          <div class="menu-header">
+            <div class="primary-text">{{ user.fullName }}</div>
+            <div class="subtle">{{ user.email }}</div>
+          </div>
+          <mat-divider />
+          <button mat-menu-item (click)="auth.logout()" data-testid="sign-out">
+            <mat-icon svgIcon="logout" />
+            <span>Sign out</span>
+          </button>
+        </mat-menu>
+      </div>
+    }
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    @if (compact()) {
+      <header class="mobile-bar">
+        <button mat-icon-button (click)="menuOpen.set(true)" aria-label="Open navigation">
+          <mat-icon svgIcon="menu" />
+        </button>
+        <span class="brand-name dark">AccessFlow</span>
+      </header>
+    }
+    <main id="main">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

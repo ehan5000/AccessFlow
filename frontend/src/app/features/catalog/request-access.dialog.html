@@ -1,0 +1,96 @@
+<h2 mat-dialog-title class="dialog-title">
+  <span class="type-icon"><mat-icon [svgIcon]="typeIcon" /></span>
+  {{ isUpgrade() ? 'Request more access' : 'Request access' }}
+</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content class="dialog-form">
+    <div class="resource">
+      <div class="stack">
+        <span class="primary-text">{{ resource.name }}</span>
+        <span class="subtle">{{ resource.type | label }} · owned by {{ resource.owner.fullName }}</span>
+      </div>
+      <af-sensitivity [value]="resource.sensitivity" />
+    </div>
+
+    @if (sensitive) {
+      <div class="callout warning">
+        <mat-icon svgIcon="warning" />
+        <span>
+          This is a {{ resource.sensitivity | label | lowercase }}-sensitivity resource. Access is limited to
+          {{ resource.maxGrantDays }} days and every grant is reviewed by its owner.
+        </span>
+      </div>
+    }
+
+    <fieldset class="levels">
+      <legend>Permission level</legend>
+      <mat-radio-group formControlName="permissionLevel" aria-label="Permission level">
+        @for (option of levels; track option.level) {
+          <label class="level" [class.disabled]="option.covered">
+            <mat-radio-button [value]="option.level" [disabled]="option.covered" />
+            <span class="stack">
+              <span class="primary-text">{{ option.level | label }}</span>
+              <span class="subtle">
+                {{ option.covered ? 'Already included in your current access' : descriptions[option.level] }}
+              </span>
+            </span>
+          </label>
+        }
+      </mat-radio-group>
+    </fieldset>
+
+    <mat-form-field>
+      <mat-label>Duration</mat-label>
+      <mat-select formControlName="durationDays">
+        @if (!timeBound) {
+          <mat-option [value]="null">No end date</mat-option>
+        }
+        @for (days of durations; track days) {
+          <mat-option [value]="days">{{ days }} {{ days === 1 ? 'day' : 'days' }}</mat-option>
+        }
+      </mat-select>
+      @if (timeBound) {
+        <mat-hint>Maximum {{ resource.maxGrantDays }} days for this resource.</mat-hint>
+      }
+      @if (form.controls.durationDays.hasError('required')) {
+        <mat-error>This resource requires an end date.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Business justification</mat-label>
+      <textarea
+        matInput
+        rows="4"
+        formControlName="justification"
+        maxlength="1000"
+        placeholder="What do you need this access for? Include a ticket or project reference."
+      ></textarea>
+      <mat-hint align="end">{{ justificationLength() }} / 1000</mat-hint>
+      @if (form.controls.justification.hasError('required')) {
+        <mat-error>A justification is required.</mat-error>
+      } @else if (form.controls.justification.hasError('minlength')) {
+        <mat-error>Please describe the need in at least 20 characters.</mat-error>
+      }
+    </mat-form-field>
+
+    @if (error(); as message) {
+      <div class="callout danger" role="alert">
+        <mat-icon svgIcon="error" />
+        <span>{{ message }}</span>
+      </div>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="submitting()" data-testid="submit-request">
+      @if (submitting()) {
+        <mat-spinner diameter="18" />
+      } @else {
+        Submit request
+      }
+    </button>
+  </mat-dialog-actions>
+</form>

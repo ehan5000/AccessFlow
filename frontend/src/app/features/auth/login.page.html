@@ -1,0 +1,90 @@
+<div class="login">
+  <section class="brand-panel" aria-hidden="true">
+    <div class="brand">
+      <span class="logo"><mat-icon svgIcon="shield" /></span>
+      <span>AccessFlow</span>
+    </div>
+    <div class="pitch">
+      <h2>Least-privilege access, without the ticket queue.</h2>
+      <p>Request, approve and audit access to every internal system from one place.</p>
+      <ul>
+        <li><mat-icon svgIcon="task_alt" /> Owner approvals with segregation of duties</li>
+        <li><mat-icon svgIcon="timer" /> Time-bound grants that expire on their own</li>
+        <li><mat-icon svgIcon="receipt_long" /> Append-only audit trail for every change</li>
+      </ul>
+    </div>
+    <p class="footnote">Portfolio project · all data is synthetic</p>
+  </section>
+
+  <section class="form-panel">
+    <form class="form card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div>
+        <h1>Sign in</h1>
+        <p class="muted">Use your AccessFlow account to continue.</p>
+      </div>
+
+      @if (reason() === 'expired' && !error()) {
+        <div class="callout info" role="status">
+          <mat-icon svgIcon="info" />
+          <span>Your session ended. Please sign in again.</span>
+        </div>
+      }
+      @if (error(); as message) {
+        <div class="callout" [class.warning]="locked()" [class.danger]="!locked()" role="alert" data-testid="login-error">
+          <mat-icon [svgIcon]="locked() ? 'lock' : 'error'" />
+          <span>{{ message }}</span>
+        </div>
+      }
+
+      <mat-form-field>
+        <mat-label>Work email</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="username" />
+        @if (form.controls.email.hasError('email')) {
+          <mat-error>Enter a valid email address.</mat-error>
+        } @else if (form.controls.email.hasError('required')) {
+          <mat-error>Email is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="showPassword.set(!showPassword())"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+        >
+          <mat-icon [svgIcon]="showPassword() ? 'visibility_off' : 'visibility'" />
+        </button>
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>Password is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-flat-button class="submit" type="submit" [disabled]="submitting()">
+        @if (submitting()) {
+          <mat-spinner diameter="18" />
+        } @else {
+          Sign in
+        }
+      </button>
+
+      <div class="demo">
+        <div class="demo-title">Demo accounts</div>
+        <div class="demo-buttons">
+          @for (account of demoAccounts; track account.email) {
+            <button mat-stroked-button type="button" (click)="useDemo(account.email)">{{ account.role }}</button>
+          }
+        </div>
+        <p class="subtle">Synthetic accounts from the demo seed data. Selecting one fills the form.</p>
+      </div>
+    </form>
+  </section>
+</div>
