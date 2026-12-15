@@ -210,7 +210,7 @@ curl -s "localhost:8080/api/v1/access-requests?scope=REVIEW&status=PENDING" -H "
 
 **Do the tests catch real bugs?**
 
-- A one-off mutation-testing pass (PIT) during development found weak assertions, which led to the targeted tests in commit `b4ccb6a`.
+- A one-off mutation-testing pass (PIT) during development found weak assertions, which led to the targeted tests in commit `82afa32`.
 - Frontend: disabling single-flight refresh, flattening the role hierarchy, or removing form validation each made the matching unit test fail.
 - End-to-end: disabling the route guard made the authorization e2e test fail.
 - The integration suite found a real bug: a replayed token that had already been revoked was logged as a second reuse incident. That is fixed and covered by a test.
