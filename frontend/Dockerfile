@@ -11,7 +11,7 @@ COPY . .
 RUN npx ng build --configuration production
 
 # ---- Runtime: unprivileged nginx (runs as uid 101, listens on 8080) ------------------------
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 # Where /api requests are forwarded. Docker Compose uses the backend service name; on AWS the
 # load balancer routes /api itself.
